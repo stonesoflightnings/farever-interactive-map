@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Farever Community Resource & XP Map</title>
+<style>
+  :root{
+    --bg:#0b1018;--panel:#111827;--panel2:#172033;--text:#e8eefc;--muted:#94a3b8;--line:#26364f;
+    --accent:#58a6ff;--green:#72e39b;--yellow:#f6d365;--red:#ff7b72;--purple:#c084fc;--orange:#ffb86b;--cyan:#67e8f9;
+  }
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,Segoe UI,Roboto,Arial,sans-serif;height:100vh;overflow:hidden}
+  a{color:var(--accent)}
+  #app{display:grid;grid-template-columns:360px 1fr 390px;height:100vh;min-width:980px}
+  .panel{background:linear-gradient(180deg,var(--panel),#0f1724);border-right:1px solid var(--line);overflow:auto}
+  .right{border-right:0;border-left:1px solid var(--line)}
+  .section{padding:14px 16px;border-bottom:1px solid var(--line)}
+  h1{font-size:20px;margin:0 0 6px} h2{font-size:15px;margin:0 0 10px;color:#fff} h3{font-size:13px;margin:14px 0 8px;color:#fff}
+  p{color:var(--muted);font-size:12.5px;line-height:1.45;margin:6px 0}
+  .small{font-size:11.5px;color:var(--muted)}
+  .pill{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 7px;margin:2px;font-size:11px;color:#d7e4ff;background:#0c1422}
+  .pill.ok{border-color:#2f6b4c;color:#a7f3d0}.pill.warn{border-color:#6d5b22;color:#fde68a}.pill.bad{border-color:#7f2d2d;color:#fecaca}
+  input[type="search"],select{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;outline:none}
+  label.cb{display:flex;align-items:center;gap:8px;font-size:12px;color:#dce8ff;margin:6px 0;cursor:pointer}
+  .filters{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.filters input{accent-color:#58a6ff}
+  .btnbar{display:flex;gap:8px;flex-wrap:wrap}.btn{background:#14243a;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:12px}.btn:hover{border-color:var(--accent)}
+  #mapWrap{position:relative;overflow:hidden;background:#08111f;height:100%;cursor:grab}
+  #mapWrap.dragging{cursor:grabbing}
+  #mapInner{position:absolute;left:0;top:0;width:1024px;height:1024px;transform-origin:0 0;}
+  #mapImg{position:absolute;left:0;top:0;width:1024px;height:1024px;user-select:none;pointer-events:none;image-rendering:auto;background:#0b1830}
+  .marker{position:absolute;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#08111f;border:2px solid rgba(255,255,255,.8);box-shadow:0 0 0 2px rgba(0,0,0,.35),0 4px 14px rgba(0,0,0,.5);cursor:pointer;z-index:5}
+  .marker:hover{z-index:99;filter:brightness(1.25);transform:translate(-50%,-50%) scale(1.18)}
+  .marker.resource{background:var(--green)} .marker.dungeon{background:var(--purple);color:#fff}.marker.boss{background:var(--red);color:#fff}.marker.zone{background:var(--accent);color:#06101d}.marker.mob{background:var(--orange)}.marker.chest{background:var(--yellow)}.marker.town{background:var(--cyan)}.marker.farm{background:#f97316;color:#fff}
+  .tooltip{position:absolute;transform:translate(-50%,-155%);background:#0b1220;color:#eaf2ff;border:1px solid var(--line);padding:4px 7px;border-radius:6px;font-size:11px;white-space:nowrap;pointer-events:none;display:none;z-index:1000}.marker:hover .tooltip{display:block}
+  #legend{position:absolute;left:14px;bottom:14px;z-index:50;background:rgba(10,18,32,.92);border:1px solid var(--line);border-radius:12px;padding:10px;width:250px;backdrop-filter:blur(8px)}
+  #controls{position:absolute;right:14px;top:14px;z-index:50;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.zoom{width:36px;height:36px;border-radius:9px;background:#0b1220;border:1px solid var(--line);color:#fff;font-size:18px;cursor:pointer}
+  .listItem{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#0b1220;margin:7px 0;cursor:pointer}.listItem:hover{border-color:var(--accent)}.liTop{display:flex;justify-content:space-between;gap:8px}.liName{font-weight:700;font-size:13px}.liMeta{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.35}
+  table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0 14px}th,td{border-bottom:1px solid var(--line);padding:7px 4px;text-align:left;vertical-align:top}th{color:#fff;font-size:11px;background:#101a2b;position:sticky;top:0}.tag{font-size:10px;border-radius:5px;padding:2px 5px;margin-left:4px;background:#172033;color:#b8d4ff}
+  .detailTitle{font-size:18px;font-weight:800;margin-bottom:4px}.kv{display:grid;grid-template-columns:110px 1fr;gap:6px;font-size:12px;margin:8px 0}.kv b{color:#fff}.note{background:#0b1220;border:1px solid var(--line);border-left:4px solid var(--accent);padding:10px;border-radius:8px;margin:10px 0;color:#dbe8ff;font-size:12px;line-height:1.45}
+  .sourceBox{font-size:11px;color:var(--muted);line-height:1.5}.hidden{display:none!important}.tabbar{display:flex;gap:6px;margin-top:10px}.tab{padding:7px 9px;border-radius:8px;border:1px solid var(--line);background:#0b1220;color:#dbe8ff;cursor:pointer;font-size:12px}.tab.active{border-color:var(--accent);color:#fff;background:#10213b}.catalog{max-height:370px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#0b1220;padding:8px}
+  @media (max-width:1150px){#app{grid-template-columns:320px 1fr}.right{position:absolute;right:0;top:0;width:390px;height:100%;z-index:200;box-shadow:-12px 0 24px rgba(0,0,0,.35)}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="panel">
+    <div class="section">
+      <h1>Farever Resource & XP Map</h1>
+      <p>Community-ready interactive map with resource hotspots, dungeons, boss loot, mob XP families, and material source notes.</p>
+      <span class="pill ok">public-data seeded</span><span class="pill warn">some coordinates approximate</span>
+    </div>
+    <div class="section">
+      <h2>Search</h2>
+      <input id="search" type="search" placeholder="Search resource, mob, dungeon, drop, zone..." />
+      <div class="tabbar">
+        <button class="tab active" data-tab="map">Map pins</button>
+        <button class="tab" data-tab="resources">Resources</button>
+        <button class="tab" data-tab="mobs">XP mobs</button>
+      </div>
+    </div>
+    <div class="section" id="filterSec">
+      <h2>Filters</h2>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div class="section">
+      <h2 id="listTitle">Visible map pins</h2>
+      <div id="resultCount" class="small"></div>
+      <div id="list"></div>
+    </div>
+  </aside>
+
+  <main id="mapWrap">
+    <div id="controls">
+      <button class="zoom" id="zoomIn">+</button>
+      <button class="zoom" id="zoomOut">−</button>
+      <button class="zoom" id="reset">⌂</button>
+    </div>
+    <div id="mapInner">
+      <img id="mapImg" alt="Farever world map" src="https://siagartadb.info/map/world.webp" />
+    </div>
+    <div id="legend">
+      <b>Legend</b><br>
+      <span class="pill"><span style="color:var(--green)">●</span>&nbsp;Resource hotspot</span>
+      <span class="pill"><span style="color:var(--purple)">●</span>&nbsp;Dungeon</span>
+      <span class="pill"><span style="color:var(--red)">●</span>&nbsp;Boss</span>
+      <span class="pill"><span style="color:var(--orange)">●</span>&nbsp;XP mob zone</span>
+      <span class="pill"><span style="color:var(--accent)">●</span>&nbsp;Zone</span>
+      <p class="small">Exact resource-node coordinates are not publicly exported in the parsed data. Resource pins are farming hotspots/regions and should be refined by the wiki team as you verify nodes.</p>
+    </div>
+  </main>
+
+  <aside class="panel right">
+    <div class="section">
+      <h2>Details</h2>
+      <div id="details"><p>Select a marker, resource, or mob to view notes.</p></div>
+    </div>
+    <div class="section">
+      <h2>Data tools</h2>
+      <div class="btnbar">
+        <button class="btn" id="downloadJson">Download data JSON</button>
+        <button class="btn" id="copyEmbed">Copy wiki iframe</button>
+      </div>
+      <p class="small">Upload this HTML to GitHub Pages, Netlify, Cloudflare Pages, or your wiki file host. Replace the map image URL with your own hosted image if needed.</p>
+    </div>
+    <div class="section sourceBox">
+      <h2>Source notes</h2>
+      <p>Primary seed data: SiagartaDB map resource counts, SiagartaDB loot tables/instances, MetaForge material/creature category listings, and known weapon/boss data from MetaForge/SiagartaDB.</p>
+      <p>Coordinate confidence: dungeons/zones are approximate on the world map image; exact gather-node coordinates should be updated from in-game scouting or direct data exports.</p>
+    </div>
+  </aside>
+</div>
+<script>
+const DATA_VERSION = "2026-05-10 community seed v1";
+const TYPES = [
+  ["resource","Resource hotspots"],["dungeon","Dungeons"],["boss","Bosses"],["mob","XP mob zones"],["zone","Zones"],["town","Towns / POIs"],["chest","Chests / crates"],["farm","Farm route"]
+];
+const points = [
+  {id:"world",type:"zone",name:"World Map",x:512,y:512,level:"1-20",zone:"All",confidence:"verified-map",desc:"Farever world map. Resource counts from public map: Copper 219, Iron 2, Tin 12, Tungstene 32, Madrigold 107, Lavendula 116, Ancient Thyme 67, Zealotus 37.",tags:["map","all resources"]},
+  {id:"primevalley",type:"zone",name:"Primevalley",x:290,y:670,level:"early",zone:"Primevalley",confidence:"approx",desc:"Green starter/early region. Good place to verify common plants, boars, critters, low-level gather routes.",tags:["starter","plants","boar","critter"]},
+  {id:"azuram",type:"zone",name:"Azuram",x:185,y:535,level:"early",zone:"Azuram",confidence:"approx",desc:"Western green island/settlement region. Likely early mob/resource farm area.",tags:["town","early","copper","plants"]},
+  {id:"bel-etir",type:"zone",name:"Bel-Etir",x:345,y:600,level:"early-mid",zone:"Bel-Etir",confidence:"approx",desc:"Central green forest/mountain area. Use for mixed plant and ore scouting.",tags:["plants","ore","forest"]},
+  {id:"crimson-citadel",type:"zone",name:"Crimson Citadel",x:510,y:440,level:"9-16+",zone:"Crimson Island",confidence:"approx",desc:"Crimson/Ram faction region. Best public-data hypothesis for Crimson faction farming, Ramulus & Ramus testing, Crimson mobs, Ramgold, and dungeon/world loot.",tags:["crimson","ram","kobold","world loot","ramgold"]},
+  {id:"honeywoods",type:"zone",name:"Honeywoods",x:600,y:560,level:"10-20",zone:"Honeywoods",confidence:"approx",desc:"Bee-themed region. Bee mobs, honey materials, Gatsbee/Lady Bee/Queen Honeyzabeth related farms.",tags:["bee","honey","gatsbee","lady bee"]},
+  {id:"new-atlaan",type:"zone",name:"New Atlaan / Manfish coast",x:450,y:360,level:"4-16+",zone:"Mayda / Atlaan",confidence:"approx",desc:"Manfish/water-themed region. Nepsilon, Sponge Blob, Water-affinity drops, Sticky Fin, Simple Pearl, manfish XP mobs.",tags:["manfish","water","sticky fin","simple pearl"]},
+  {id:"gorgon-pit",type:"zone",name:"Ruins of Gorgon's Pit",x:580,y:300,level:"8-15",zone:"Gorgon's Pit",confidence:"approx",desc:"Golem/rock/fire-themed region connected to Golcano, Magma Mia, Gorgon Ratsay's Toothpick, ore/mote scouting.",tags:["golem","golcano","ore","mote"]},
+  {id:"crab-gorge",type:"dungeon",name:"Crabgantua's Gorge",x:375,y:500,level:"8",zone:"Crabgantua's Gorge",boss:"Crabgantua",confidence:"verified-instance",desc:"Dungeon/boss source for Crabgantua's Kneecap and Clawdius at 1.0% each in public loot tables.",drops:["Crabgantua's Kneecap 1%","Clawdius 1%"],tags:["crab","clawdius","shield","fists"]},
+  {id:"mine-estrone",type:"dungeon",name:"Mine Estrone",x:210,y:700,level:"8",zone:"Mine Estrone",boss:"Reblochonk",confidence:"verified-instance",desc:"Dungeon. SiagartaDB lists Reblochonk with Flame of Argol 1.0%, Cheese Moon 1.0%, and Navelian Bat 1.0%.",drops:["Flame of Argol 1%","Cheese Moon 1%","Navelian Bat 1%"],tags:["reblochonk","scepter","axe","kobold"]},
+  {id:"lost-city-mayda",type:"dungeon",name:"Lost City of Mayda",x:432,y:358,level:"5",zone:"Lost City of Mayda",boss:"Nepsilon",confidence:"verified-instance",desc:"Dungeon. SiagartaDB lists Nepsilon with Ghost Clams of the Low Tide 1.0%, Iron Fins of the Leviathan 1.0%, and Antelimbian Wingfish 1.0%.",drops:["Ghost Clams of the Low Tide 1%","Iron Fins of the Leviathan 1%","Antelimbian Wingfish 1%"],tags:["nepsilon","halos","dual axes","manfish"]},
+  {id:"abyss-new-atlaan",type:"dungeon",name:"Abyss of New Atlaan",x:520,y:330,level:"16",zone:"Abyss of New Atlaan",boss:"Sponge Blob",confidence:"verified-instance",desc:"Dungeon. SiagartaDB lists Sponge Blob with Book of Mi'Mizan 1.0%, Horns of the Wind 1.0%, and Acidic Wingfish 1.0%.",drops:["Book of Mi'Mizan 1%","Horns of the Wind 1%","Acidic Wingfish 1%"],tags:["sponge blob","spellbook","bow","manfish"]},
+  {id:"ratsars-lair",type:"dungeon",name:"Ratsar's Lair",x:620,y:690,level:"10",zone:"Ratsar's Lair",boss:"King Ratsar",confidence:"known-public",desc:"Dungeon/boss source for Twin Fangs of Ratsar. Use to verify rogue dagger farms.",drops:["Twin Fangs of Ratsar 1%"],tags:["ratsar","daggers","rogue"]},
+  {id:"mokshi-hivetree",type:"dungeon",name:"Mokshi's Hivetree",x:500,y:585,level:"13",zone:"Mokshi's Hivetree",boss:"Lady Bee",confidence:"verified-loot-table",desc:"Bee dungeon. Public loot table lists Lady Bee boss and 1.0% weapon drops. Known farm for Beefury and Ipheion.",drops:["Beefury, Blessed Blade of the Farseeker 1%","Ipheion, Star Blossom 1%"],tags:["lady bee","bee","sword","thrown"]},
+  {id:"crimson-sacristy",type:"dungeon",name:"Crimson Sacristy",x:575,y:475,level:"10-12",zone:"Crimson Island",boss:"Gatsbee",confidence:"verified-loot-table",desc:"Crimson/Bee dungeon. Best confirmed Thornlace farm: Gatsbee boss unique drops include Thornlace 1.0% and Lady Bee's Ceremonial Stinger 1.0%.",drops:["Thornlace 1%","Lady Bee's Ceremonial Stinger 1%"],tags:["gatsbee","thornlace","spear","crescent","bee","crimson"]},
+  {id:"cleodora-nest",type:"dungeon",name:"Cleodora's Nest",x:620,y:525,level:"20",zone:"Honeywoods",boss:"Queen Honeyzabeth",confidence:"verified-loot-table",desc:"Bee dungeon/boss. Known source for Pocket Hive and Wingsabers in public data.",drops:["Pocket Hive 1%","Wingsabers 1%"],tags:["queen honeyzabeth","pocket hive","wingsabers","bee"]},
+  {id:"gorgons-hollow",type:"dungeon",name:"Gorgon's Hollow",x:660,y:260,level:"19",zone:"Gorgon's Hollow",boss:"Munster Chuck",confidence:"verified-loot-table",desc:"Crimson/Kobold high-level dungeon/boss. Known source for Amon Ram, the Creator and likely Crimson world loot testing.",drops:["Amon Ram, the Creator 1%","Twin Pillars of Justice 1%"],tags:["munster chuck","crimson","kobold","ramulus test"]},
+  {id:"gorgons-pit-boss",type:"boss",name:"Golcano",x:590,y:305,level:"15",zone:"Ruins of Gorgon's Pit",confidence:"verified-loot-table",desc:"Boss. Public loot table has Golcano lv 15 boss and 1.0% weapon drops. Known source for Magma Mia and Gorgon Ratsay's Toothpick.",drops:["Magma Mia 1%","Gorgon Ratsay's Toothpick 1%"],tags:["golcano","golem","shield","spear"]},
+  {id:"copper-hotspots",type:"resource",name:"Copper Ore hotspots",x:290,y:640,level:"1-20",zone:"Early map / common ore routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Copper as 219 nodes. Use green/early rocky edges and mining paths first; exact node coordinates should be refined by scouts.",resources:["Copper Ore","Copper Ingot","Copper Setting"],tags:["copper","ore","mining"]},
+  {id:"tin-hotspots",type:"resource",name:"Tin Ore hotspots",x:350,y:705,level:"1-20",zone:"Early-mid ore routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Tin as 12 nodes. Likely rarer than Copper. Check forest/mine routes and use prospecting when available.",resources:["Tin Ore"],tags:["tin","ore","mining"]},
+  {id:"tungstene-hotspots",type:"resource",name:"Tungstene Ore hotspots",x:565,y:270,level:"13-20",zone:"Rocky / higher-level zones",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Tungstene as 32 nodes. Higher-tier ore; test Gorgon/Crimson highlands and late rocky zones.",resources:["Tungstene Ore","Tungstene Ingot"],tags:["tungstene","ore","high level"]},
+  {id:"iron-hotspots",type:"resource",name:"Iron Ore hotspots",x:650,y:315,level:"unknown",zone:"Rare ore nodes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists only 2 Iron nodes. Marked as rare/low-confidence until exact node positions are scouted.",resources:["Iron Ore","Iron Ingot","Steel Ingot"],tags:["iron","ore","rare"]},
+  {id:"madrigold-hotspots",type:"resource",name:"Madrigold hotspots",x:280,y:570,level:"1-20",zone:"Green/early plant routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Madrigold as 107 nodes. Common plant route material.",resources:["Madrigold Petal","Fresh Flower Powder","Mixed Herbs"],tags:["madrigold","plants","herbalism"]},
+  {id:"lavendula-hotspots",type:"resource",name:"Lavendula hotspots",x:350,y:770,level:"1-20",zone:"Green/shore plant routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Lavendula as 116 nodes. Common plant route material.",resources:["Lavendula Petal","Fresh Flower Powder","Mixed Herbs"],tags:["lavendula","plants"]},
+  {id:"ancient-thyme-hotspots",type:"resource",name:"Ancient Thyme hotspots",x:610,y:575,level:"1-20",zone:"Bee/Honeywoods routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Ancient Thyme as 67 nodes. Check Honeywoods and flower-heavy routes.",resources:["Ancient Thyme Petal","Strange Spores"],tags:["ancient thyme","plants","honeywoods"]},
+  {id:"zealotus-hotspots",type:"resource",name:"Zealotus hotspots",x:485,y:380,level:"13-20",zone:"Water/late plant routes",confidence:"verified-count-approx-coords",desc:"SiagartaDB map lists Zealotus as 37 nodes. Higher-tier plant; test water/Manfish and late zones first.",resources:["Zealotus Petal","Mixed Herbs"],tags:["zealotus","plants","manfish"]},
+  {id:"bee-xp",type:"mob",name:"Bee XP mobs",x:585,y:560,level:"10-20",zone:"Honeywoods / Bee dungeons",confidence:"category-public",desc:"MetaForge lists Bee as one of the largest creature families. Farm Bee zones for XP, Honey, Diaphanous Wings, Glossy Chitin, Royal Jelly, and Bee dungeon drops.",resources:["Honey","Diaphanous Wings","Glossy Chitin","Royal Jelly"],tags:["bee","xp","honey"]},
+  {id:"manfish-xp",type:"mob",name:"Manfish XP mobs",x:485,y:355,level:"4-16+",zone:"Mayda / New Atlaan",confidence:"category-public",desc:"Manfish family has many creatures in public database. Farm water dungeons/Manfish zones for XP, Sticky Fin, Simple Pearl, Sharp Scale, Water-affinity loot.",resources:["Sticky Fin","Simple Pearl","Sharp Scale"],tags:["manfish","xp","water"]},
+  {id:"crimson-xp",type:"mob",name:"Crimson XP mobs",x:545,y:470,level:"13-20",zone:"Crimson Island",confidence:"category-public",desc:"Crimson family mobs are useful for XP and Crimson-faction testing. Good hypothesis zone for Ramulus & Ramus until source is confirmed.",resources:["Ramgold","Wheat","Pumpkin","Ramburg Bleu"],tags:["crimson","xp","ramgold","ramulus"]},
+  {id:"kobold-xp",type:"mob",name:"Kobold XP mobs",x:650,y:250,level:"13-20",zone:"Crimson/Gorgon highlands",confidence:"category-public",desc:"Kobold loot tables include Perforated Metal, Linen Cloth-style drops and world loot rolls. Test high-level Crimson/Kobold zones.",resources:["Piece of Perforated Metal","Linen Cloth"],tags:["kobold","xp","crimson"]},
+  {id:"crab-xp",type:"mob",name:"Crab XP mobs",x:395,y:505,level:"3-20",zone:"Coasts / Crabgantua / Mayda",confidence:"category-public",desc:"Crab family XP/mats: Fleshy Claw, Crab Egg, Eyestalk, Simple Pearl. Good along shorelines and crab dungeons.",resources:["Fleshy Claw","Crab Egg","Eyestalk","Simple Pearl"],tags:["crab","xp","shore"]},
+  {id:"boar-xp",type:"mob",name:"Boar XP mobs",x:250,y:645,level:"1-20",zone:"Green starter zones",confidence:"category-public",desc:"Boar materials include Fresh Blood, Chipped Tusk, Fat, Boar Meat. Good early XP/material farming.",resources:["Fresh Blood","Chipped Tusk","Fat","Boar Meat"],tags:["boar","xp","starter"]},
+  {id:"wolf-xp",type:"mob",name:"Wolf XP mobs",x:335,y:560,level:"6-20",zone:"Nescent / green forest routes",confidence:"category-public",desc:"Wolf materials include Soft Fur, Small Fang, Coyote Meat/Fang style drops depending creature. Use forest routes for XP and leather materials.",resources:["Soft Fur","Small Fang"],tags:["wolf","xp","fur"]},
+  {id:"golem-xp",type:"mob",name:"Golem XP mobs",x:590,y:285,level:"1-20",zone:"Rocky / elemental regions",confidence:"category-public",desc:"Golem/elemental mobs are likely sources for motes/fragments and elemental farming. Test Aoyl/Kyre/Pyrh/Mely/Naya materials.",resources:["Mote of Aoyl","Mote of Kyre","Mote of Pyrh","Mote of Mely","Mote of Naya"],tags:["golem","xp","elemental"]},
+  {id:"sprout-xp",type:"mob",name:"Sprouts XP mobs",x:330,y:720,level:"13-20",zone:"Forest/plant routes",confidence:"category-public",desc:"Sprout family listed in creature database. Test plant-heavy late routes; likely drops plant/magic materials.",resources:["Strange Spores","Ancient Thyme Petal","Zealotus Petal"],tags:["sprouts","xp","plant"]},
+  {id:"chest-route",type:"chest",name:"World / dungeon crate route",x:520,y:520,level:"1-20",zone:"All zones",confidence:"verified-loot-table",desc:"SiagartaDB loot tables include WorldCrate, DungeonCrate, Activity, CurrencyCrate and Vault tables. Use this pin as a checklist category rather than a single location.",resources:["Gold","Spark Dust","Spark Shard","Gems","Upgrade items"],tags:["chest","crate","vault","gold"]},
+  {id:"ramulus-test-route",type:"farm",name:"Ramulus & Ramus test route",x:555,y:430,level:"14-20",zone:"Crimson Island",confidence:"hypothesis",desc:"Unconfirmed source. Best test loop: Crimson Sacristy / Temple of Amon Ram / North Ramburg / South Ramburg / Gorgon's Hollow / level 13-20 Crimson mobs and dungeon world-loot rolls.",resources:["Ramulus & Ramus?","Ramgold","WorldLootWithAffinity"],tags:["ramulus","crimson","light","fists","test route"]}
+];
+const resources = [
+  {name:"Copper Ore",type:"Ore",rarity:"Common",where:"Copper nodes; Siagarta map lists 219 Copper nodes.",source:"Gathering / Ore_Copper",notes:"Used for Copper Ingot, Copper Setting."},
+  {name:"Tin Ore",type:"Ore",rarity:"Common",where:"Tin nodes; Siagarta map lists 12 Tin nodes.",source:"Gathering / Ore_Tin",notes:"Exact node route should be scouted."},
+  {name:"Iron Ore",type:"Ore",rarity:"Common",where:"Iron nodes; Siagarta map lists 2 Iron nodes.",source:"Gathering",notes:"Very low public-node count."},
+  {name:"Tungstene Ore",type:"Ore",rarity:"Rare",where:"Tungstene nodes; Siagarta map lists 32 Tungstene nodes.",source:"Gathering / Tungstene",notes:"Higher-tier ore."},
+  {name:"Madrigold Petal",type:"Plant",rarity:"Common",where:"Madrigold nodes; Siagarta map lists 107 Madrigold nodes.",source:"Gathering / Madrigold",notes:"Plant route material."},
+  {name:"Lavendula Petal",type:"Plant",rarity:"Common",where:"Lavendula nodes; Siagarta map lists 116 Lavendula nodes.",source:"Gathering / Lavendula",notes:"Plant route material."},
+  {name:"Ancient Thyme Petal",type:"Plant",rarity:"Common",where:"Ancient Thyme nodes; Siagarta map lists 67 nodes. Also listed in loot tables.",source:"Gathering / AncientThyme",notes:"Plant route material."},
+  {name:"Zealotus Petal",type:"Plant",rarity:"Rare",where:"Zealotus nodes; Siagarta map lists 37 nodes.",source:"Gathering / Zealotus",notes:"Higher-tier plant."},
+  {name:"Mixed Herbs",type:"Plant",rarity:"Uncommon",where:"Crafted/plant processing; verify recipe.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Fresh Flower Powder",type:"Plant",rarity:"Uncommon",where:"Crafted from plant materials; verify recipe.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Strange Spores",type:"Plant",rarity:"Rare",where:"Plant/Sprout-type loot; appears in public loot item list.",source:"Drop / gathering",notes:"Needs direct source verification."},
+  {name:"Agate",type:"Gem",rarity:"Uncommon",where:"Drop/gem table; lv ranges in Siagarta loot tables.",source:"Drop",notes:"Can be cut into Cut Agate."},
+  {name:"Amber",type:"Gem",rarity:"Uncommon",where:"Drop/gem table; also listed in loot tables.",source:"Drop",notes:"Can be cut into Cut Amber."},
+  {name:"Beryl",type:"Gem",rarity:"Uncommon",where:"Drop/gem table.",source:"Drop",notes:"Can be cut into Cut Beryl."},
+  {name:"Malachite",type:"Gem",rarity:"Rare",where:"Drop/gem table.",source:"Drop",notes:"Can be cut into Cut Malachite."},
+  {name:"Ruby",type:"Gem",rarity:"Uncommon",where:"Drop/gem table.",source:"Drop",notes:"Can be cut into Cut Ruby."},
+  {name:"Simple Pearl",type:"Gem",rarity:"Uncommon",where:"Crab/Manfish/water loot tables; public loot list includes Simple Pearl.",source:"Drop",notes:"Water/coastal farming."},
+  {name:"Cracked Stone",type:"Stone",rarity:"Common",where:"Stone/mining/golem routes; verify.",source:"Gather/drop",notes:"MetaForge material list."},
+  {name:"Cracked Cut Stone",type:"Gem",rarity:"Uncommon",where:"Crafted from stone/gem processing.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Glittering Stone",type:"Stone",rarity:"Rare",where:"Rare stone drop/gathering; appears in loot item list.",source:"Drop/gather",notes:"Needs source verification."},
+  {name:"Mote of Aoyl",type:"Elemental",rarity:"Common",where:"Aoyl/air elemental weights; public loot tables include AirWeights.",source:"Elemental drop",notes:"Fragment upgrades to Fragment of Aoyl."},
+  {name:"Mote of Kyre",type:"Elemental",rarity:"Common",where:"Elemental weights / earth-themed drops.",source:"Elemental drop",notes:"Fragment of Kyre related."},
+  {name:"Mote of Pyrh",type:"Elemental",rarity:"Common",where:"FireWeights / fire-themed drops.",source:"Elemental drop",notes:"Fragment of Pyrh related."},
+  {name:"Mote of Mely",type:"Elemental",rarity:"Common",where:"NatureWeights / nature-themed drops.",source:"Elemental drop",notes:"Fragment of Mely related."},
+  {name:"Mote of Naya",type:"Elemental",rarity:"Common",where:"WaterWeights / water-themed drops.",source:"Elemental drop",notes:"Fragment of Naya related."},
+  {name:"Fragment of Aoyl",type:"Elemental",rarity:"Uncommon",where:"Craft/drop from Aoyl motes; verify.",source:"Craft/drop",notes:"MetaForge material list."},
+  {name:"Fragment of Kyre",type:"Elemental",rarity:"Uncommon",where:"Craft/drop from Kyre motes; verify.",source:"Craft/drop",notes:"MetaForge material list."},
+  {name:"Fragment of Pyrh",type:"Elemental",rarity:"Uncommon",where:"Craft/drop from Pyrh motes; verify.",source:"Craft/drop",notes:"MetaForge material list."},
+  {name:"Fragment of Mely",type:"Elemental",rarity:"Uncommon",where:"Craft/drop from Mely motes; verify.",source:"Craft/drop",notes:"MetaForge material list."},
+  {name:"Fragment of Naya",type:"Elemental",rarity:"Uncommon",where:"Craft/drop from Naya motes; verify.",source:"Craft/drop",notes:"MetaForge material list."},
+  {name:"Fresh Blood",type:"Monster Part",rarity:"Uncommon",where:"Boar/coyote/humanoid-style creature loot; public loot list includes Fresh Blood.",source:"Drop",notes:"Mob farming."},
+  {name:"Chipped Tusk",type:"Monster Part",rarity:"Uncommon",where:"Boar-family loot.",source:"Drop",notes:"Mob farming."},
+  {name:"Fat",type:"Cooking",rarity:"Common",where:"Boar/fat creature loot.",source:"Drop",notes:"Cooking material."},
+  {name:"Boar Meat",type:"Cooking",rarity:"Common",where:"Boar-family loot.",source:"Drop",notes:"Cooking material."},
+  {name:"Small Fang",type:"Monster Part",rarity:"Common",where:"Wolf/coyote-style mobs.",source:"Drop",notes:"Mob farming."},
+  {name:"Soft Fur",type:"Leather",rarity:"Rare",where:"Wolf/skunk/fur mobs; verify exact family.",source:"Drop",notes:"Leather material."},
+  {name:"Light Leather Strap",type:"Leather",rarity:"Common",where:"Leather processing / animal mobs.",source:"Drop/craft",notes:"MetaForge material list."},
+  {name:"Tanned Light Leather",type:"Leather",rarity:"Uncommon",where:"Crafted from leather materials.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Diaphanous Wings",type:"Monster Part",rarity:"Common",where:"Bee/critter wing drops.",source:"Drop",notes:"Bee farming."},
+  {name:"Honey",type:"Cooking",rarity:"Common",where:"Bee loot tables.",source:"Drop",notes:"Bee/Honeywoods farming."},
+  {name:"Royal Jelly",type:"Cooking",rarity:"Uncommon",where:"Bee elite/boss or bee loot table.",source:"Drop",notes:"Needs exact source verification."},
+  {name:"Glossy Chitin",type:"Monster Part",rarity:"Uncommon",where:"Bee/crab/chitin mobs; public loot list includes Glossy Chitin.",source:"Drop",notes:"Bee farming."},
+  {name:"Fleshy Claw",type:"Monster Part",rarity:"Common",where:"Crab family loot.",source:"Drop",notes:"Crab/coast farming."},
+  {name:"Crab Egg",type:"Cooking",rarity:"Common",where:"Crab family loot.",source:"Drop",notes:"Crab/coast farming."},
+  {name:"Eyestalk",type:"Monster Part",rarity:"Common",where:"Crab family loot.",source:"Drop",notes:"Crab/coast farming."},
+  {name:"Sticky Fin",type:"Monster Part",rarity:"Common",where:"Manfish/water mobs.",source:"Drop",notes:"Manfish farming."},
+  {name:"Sharp Scale",type:"Monster Part",rarity:"Uncommon",where:"Manfish/water mobs.",source:"Drop",notes:"Manfish farming."},
+  {name:"Ramgold",type:"Component",rarity:"Rare",where:"Crimson/Ramburg loot or gathering; public loot list includes Ramgold.",source:"Drop/gather",notes:"Crimson region material."},
+  {name:"Wheat",type:"Cooking",rarity:"Common",where:"Crimson/Ramburg/world loot; public loot list includes Wheat.",source:"Drop/gather",notes:"Cooking material."},
+  {name:"Pumpkin",type:"Cooking",rarity:"Common",where:"Crimson/Ramburg/world loot; public loot list includes Pumpkin.",source:"Drop/gather",notes:"Cooking material."},
+  {name:"Ramburg Bleu",type:"Cooking",rarity:"Uncommon",where:"Crimson/Ramburg loot; public loot list includes Ramburg Bleu.",source:"Drop/gather",notes:"Cooking material."},
+  {name:"Linen Cloth",type:"Cloth",rarity:"Common",where:"Humanoid/Kobold loot and crafting.",source:"Drop/craft",notes:"Cloth material."},
+  {name:"Blank Page",type:"Cloth",rarity:"Uncommon",where:"Scroll/humanoid/crafting source; verify.",source:"Drop/craft",notes:"MetaForge material list."},
+  {name:"Bolt of Linen Cloth",type:"Cloth",rarity:"Uncommon",where:"Crafted from Linen Cloth.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Soft Weave",type:"Cloth",rarity:"Rare",where:"Crafted cloth component.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Bright Enchanted Paper",type:"Cloth",rarity:"Rare",where:"Crafted magic/cloth material.",source:"Crafting",notes:"MetaForge material list."},
+  {name:"Bright Residues",type:"Magic",rarity:"Uncommon",where:"Magic/world loot; verify.",source:"Drop/craft",notes:"MetaForge material list."},
+  {name:"Spark Dust",type:"Magic",rarity:"Common",where:"WorldActivity/WorldCrate style loot; public loot list includes Spark Dust.",source:"Drop/chest",notes:"Common magic currency/material."},
+  {name:"Spark Shard",type:"Magic",rarity:"Uncommon",where:"Crate/activity/world loot; public loot list includes Spark Shard.",source:"Drop/chest",notes:"Magic material."},
+  {name:"Spark Sample",type:"Magic",rarity:"Uncommon",where:"GatherSamplesWeight / loot tables list Spark Sample.",source:"Drop/gather",notes:"Magic material."},
+  {name:"Bright Void Particles",type:"Magic",rarity:"Uncommon",where:"Drop; MetaForge material list.",source:"Drop",notes:"Magic material."},
+  {name:"Bright Spark Concentrate",type:"Magic",rarity:"Rare",where:"Crafted; MetaForge material list.",source:"Crafting",notes:"Magic material."},
+  {name:"Bright Void Orb",type:"Magic",rarity:"Rare",where:"Crafted; MetaForge material list.",source:"Crafting",notes:"Magic material."},
+  {name:"Prismatic Fragment",type:"Magic",rarity:"Rare",where:"Crafted; MetaForge material list.",source:"Crafting",notes:"Magic material."},
+  {name:"Glittering Essence",type:"Magic",rarity:"Epic",where:"Rare magic material; MetaForge material list.",source:"Drop/craft",notes:"Needs source verification."},
+  {name:"Glittering Spark",type:"Magic",rarity:"Legendary",where:"Legendary magic material; MetaForge material list.",source:"Drop/craft",notes:"Needs source verification."},
+  {name:"Coal",type:"Ingot",rarity:"Uncommon",where:"Drop/gather; MetaForge material list.",source:"Drop/gather",notes:"Smithing material."},
+  {name:"Copper Ingot",type:"Ingot",rarity:"Uncommon",where:"Crafted from Copper Ore.",source:"Crafting",notes:"Smithing material."},
+  {name:"Bronze Ingot",type:"Ingot",rarity:"Uncommon",where:"Crafted.",source:"Crafting",notes:"Smithing material."},
+  {name:"Iron Ingot",type:"Ingot",rarity:"Uncommon",where:"Crafted from Iron Ore.",source:"Crafting",notes:"Smithing material."},
+  {name:"Steel Ingot",type:"Ingot",rarity:"Uncommon",where:"Crafted.",source:"Crafting",notes:"Smithing material."},
+  {name:"Tungstene Ingot",type:"Ingot",rarity:"Rare",where:"Crafted from Tungstene Ore.",source:"Crafting",notes:"Smithing material."},
+  {name:"Glittering Alloy",type:"Ingot",rarity:"Rare",where:"Crafted; MetaForge material list.",source:"Crafting",notes:"Smithing material."},
+  {name:"Shimmering Alloy",type:"Ingot",rarity:"Rare",where:"Crafted/rare alloy.",source:"Crafting",notes:"Smithing material."},
+  {name:"Silver Tray",type:"Component",rarity:"Common",where:"Vendor/craft/drop; verify.",source:"Unknown",notes:"MetaForge material list."},
+  {name:"Simple Cauldron",type:"Component",rarity:"Common",where:"Vendor/craft/drop; verify.",source:"Unknown",notes:"MetaForge material list."},
+  {name:"Vial",type:"Component",rarity:"Common",where:"Vendor/craft/drop; verify.",source:"Unknown",notes:"MetaForge material list."},
+  {name:"Copper Setting",type:"Component",rarity:"Uncommon",where:"Crafted from Copper-related materials.",source:"Crafting",notes:"Component."},
+  {name:"Piece of Perforated Metal",type:"Stone",rarity:"Uncommon",where:"Kobold/humanoid table; MetaForge material list.",source:"Drop",notes:"Crimson/Kobold farming."},
+  {name:"Fisherman's Sauce",type:"Cooking",rarity:"Uncommon",where:"Crafted cooking material.",source:"Crafting",notes:"Cooking material."},
+  {name:"Hunter's Sauce",type:"Cooking",rarity:"Uncommon",where:"Crafted cooking material.",source:"Crafting",notes:"Cooking material."}
+];
+const mobs = [
+  {name:"Bee",count:48,level:"1-20",where:"Honeywoods, Mokshi's Hivetree, Crimson Sacristy, Cleodora's Nest",xp:"Yes, killable family",drops:"Honey, Diaphanous Wings, Glossy Chitin, Royal Jelly, Bee boss weapons",notes:"MetaForge lists Bee as 48 creatures."},
+  {name:"Golem",count:44,level:"1-20",where:"Rocky/elemental zones, Mine/Gorgon regions",xp:"Yes",drops:"Motes, elemental materials, ore-adjacent loot",notes:"Large creature family; exact XP amounts not public."},
+  {name:"Manfish",count:42,level:"1-20",where:"Lost City of Mayda, Abyss of New Atlaan, water zones",xp:"Yes",drops:"Sticky Fin, Simple Pearl, Sharp Scale, Water-affinity boss drops",notes:"Good water/material farm."},
+  {name:"Kobold",count:31,level:"1-20",where:"Crimson/Gorgon/Kobold regions",xp:"Yes",drops:"Piece of Perforated Metal, Linen Cloth, world loot",notes:"High-level Kobolds around Crimson/Gorgon are good test targets."},
+  {name:"Crimson",count:28,level:"13-20",where:"Crimson Island, Ramburg, Barracks, Sacristy, Gorgon's Hollow",xp:"Yes",drops:"Ramgold, farm foods, world loot, Crimson faction loot",notes:"Best hypothesis family for Ramulus & Ramus testing."},
+  {name:"Sprouts",count:18,level:"13-20",where:"Plant-heavy forest/late routes",xp:"Yes",drops:"Plant/magic materials",notes:"Use plant zones."},
+  {name:"Crab",count:16,level:"3-20",where:"Coasts, Crabgantua's Gorge, Mayda",xp:"Yes",drops:"Fleshy Claw, Crab Egg, Eyestalk, Simple Pearl",notes:"Good early and coastal material farm."},
+  {name:"Slime",count:13,level:"varies",where:"Abyss/New Atlaan and slime zones",xp:"Yes",drops:"Slime/world loot; verify",notes:"Public family count available."},
+  {name:"Boar",count:8,level:"1-20",where:"Primevalley/Azuram/green zones",xp:"Yes",drops:"Fresh Blood, Chipped Tusk, Fat, Boar Meat",notes:"Great early material farm."},
+  {name:"Demon",count:7,level:"varies",where:"Demon/summon content",xp:"Likely if hostile",drops:"Needs verification",notes:"Public family count available."},
+  {name:"Wolf",count:6,level:"6-20",where:"Forest/Nescent routes",xp:"Yes",drops:"Soft Fur, Small Fang",notes:"Good leather/fang material farm."},
+  {name:"Skunk",count:5,level:"6-13",where:"Forest routes",xp:"Yes",drops:"Fur/fang style materials; verify",notes:"Public loot table lists Skunk family level ranges."},
+  {name:"Spirit",count:5,level:"13-20",where:"Spirit-themed zones",xp:"Yes",drops:"Magic/elemental; verify",notes:"Public loot table lists Spirits lv 13-20."},
+  {name:"Critter",count:60,level:"1-20",where:"Most overworld zones",xp:"Usually low/unknown",drops:"Small animal materials",notes:"Largest listed family; not all may be worthwhile for XP."}
+];
+const lootTables = [
+  {name:"Thornlace",from:"Gatsbee",where:"Crimson Sacristy",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Lady Bee's Ceremonial Stinger",from:"Gatsbee",where:"Crimson Sacristy",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Book of Mi'Mizan",from:"Sponge Blob",where:"Abyss of New Atlaan",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Horns of the Wind",from:"Sponge Blob",where:"Abyss of New Atlaan",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Ghost Clams of the Low Tide",from:"Nepsilon",where:"Lost City of Mayda",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Iron Fins of the Leviathan",from:"Nepsilon",where:"Lost City of Mayda",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Flame of Argol",from:"Reblochonk",where:"Mine Estrone",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Cheese Moon",from:"Reblochonk",where:"Mine Estrone",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Crabgantua's Kneecap",from:"Crabgantua",where:"Crabgantua's Gorge",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Clawdius",from:"Crabgantua",where:"Crabgantua's Gorge",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Magma Mia",from:"Golcano",where:"Ruins of Gorgon's Pit",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Gorgon Ratsay's Toothpick",from:"Golcano",where:"Ruins of Gorgon's Pit",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Amon Ram, the Creator",from:"Munster Chuck",where:"Gorgon's Hollow",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Twin Pillars of Justice",from:"Munster Chuck",where:"Gorgon's Hollow",rate:"1.0%",type:"Weapon",notes:"Confirmed public boss drop."},
+  {name:"Ramulus & Ramus",from:"Unconfirmed",where:"Crimson level 13-20 hypothesis",rate:"Unknown",type:"Weapon",notes:"Use Crimson/Light/Fists hypothesis route until confirmed."}
+];
+let state={q:"",activeTab:"map",filters:Object.fromEntries(TYPES.map(t=>[t[0],true])),selected:null,scale:.72,x:80,y:20};
+const mapWrap=document.getElementById('mapWrap'), mapInner=document.getElementById('mapInner');
+const filtersEl=document.getElementById('filters'), listEl=document.getElementById('list'), detailsEl=document.getElementById('details');
+function esc(s){return String(s??'').replace(/[&<>'"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[m]))}
+function confidencePill(c){let cls=c?.includes('verified')?'ok':c==='hypothesis'?'bad':'warn';return `<span class="pill ${cls}">${esc(c||'unknown')}</span>`}
+function allText(o){return JSON.stringify(o).toLowerCase()}
+function initFilters(){filtersEl.innerHTML=TYPES.map(([k,label])=>`<label class="cb"><input type="checkbox" data-type="${k}" checked> ${label}</label>`).join('');filtersEl.querySelectorAll('input').forEach(i=>i.onchange=()=>{state.filters[i.dataset.type]=i.checked;render();});}
+function updateTransform(){mapInner.style.transform=`translate(${state.x}px,${state.y}px) scale(${state.scale})`;}
+function icon(type){return {resource:'R',dungeon:'D',boss:'B',zone:'Z',mob:'XP',town:'T',chest:'C',farm:'?' }[type]||'•'}
+function renderMarkers(){document.querySelectorAll('.marker').forEach(m=>m.remove()); filteredPoints().forEach(p=>{let el=document.createElement('div');el.className=`marker ${p.type}`;el.style.left=p.x+'px';el.style.top=p.y+'px';el.innerHTML=`${icon(p.type)}<span class="tooltip">${esc(p.name)}</span>`;el.onclick=(e)=>{e.stopPropagation();selectItem('point',p.id)};mapInner.appendChild(el);});}
+function filteredPoints(){let q=state.q.toLowerCase();return points.filter(p=>state.filters[p.type] && (!q || allText(p).includes(q)));}
+function renderList(){let q=state.q.toLowerCase();let items=[];let title='Visible map pins';
+ if(state.activeTab==='map'){items=filteredPoints();}
+ if(state.activeTab==='resources'){title='Resource catalog';items=resources.filter(r=>!q||allText(r).includes(q));}
+ if(state.activeTab==='mobs'){title='XP mob families';items=mobs.filter(m=>!q||allText(m).includes(q));}
+ document.getElementById('listTitle').textContent=title; document.getElementById('resultCount').textContent=`${items.length} result(s)`;
+ listEl.innerHTML=items.map((it,idx)=>{let name=it.name;let meta=state.activeTab==='map'?`${it.type} • ${it.zone||''} • ${it.level||''}`:state.activeTab==='resources'?`${it.type} • ${it.rarity} • ${it.source}`:`${it.count} listed • ${it.level} • ${it.where}`;return `<div class="listItem" data-idx="${idx}"><div class="liTop"><div class="liName">${esc(name)}</div><span class="tag">${esc(state.activeTab)}</span></div><div class="liMeta">${esc(meta)}</div></div>`}).join('');
+ listEl.querySelectorAll('.listItem').forEach((el,idx)=>el.onclick=()=>{let it=items[idx]; selectObject(state.activeTab,it)});
+}
+function selectObject(kind,obj){state.selected={kind,obj};showDetails(kind,obj)}
+function selectItem(kind,id){let obj=points.find(p=>p.id===id); state.selected={kind,obj}; showDetails(kind,obj)}
+function showDetails(kind,o){if(!o){detailsEl.innerHTML='<p>Select something to view details.</p>';return;}
+ if(kind==='point'||kind==='map'){detailsEl.innerHTML=`<div class="detailTitle">${esc(o.name)}</div>${confidencePill(o.confidence)}<div class="kv"><b>Type</b><span>${esc(o.type)}</span><b>Zone</b><span>${esc(o.zone||'—')}</span><b>Level</b><span>${esc(o.level||'—')}</span><b>Boss</b><span>${esc(o.boss||'—')}</span></div><div class="note">${esc(o.desc||'')}</div>${o.drops?`<h3>Drops / targets</h3><ul>${o.drops.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}${o.resources?`<h3>Resources</h3><ul>${o.resources.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}<h3>Tags</h3>${(o.tags||[]).map(t=>`<span class="pill">${esc(t)}</span>`).join('')}`;}
+ if(kind==='resources'){detailsEl.innerHTML=`<div class="detailTitle">${esc(o.name)}</div><div class="kv"><b>Type</b><span>${esc(o.type)}</span><b>Rarity</b><span>${esc(o.rarity)}</span><b>Source</b><span>${esc(o.source)}</span><b>Where</b><span>${esc(o.where)}</span></div><div class="note">${esc(o.notes||'')}</div>${relatedPoints(o.name)}`;}
+ if(kind==='mobs'){detailsEl.innerHTML=`<div class="detailTitle">${esc(o.name)} mobs</div><div class="kv"><b>Listed count</b><span>${esc(o.count)}</span><b>Level</b><span>${esc(o.level)}</span><b>Where</b><span>${esc(o.where)}</span><b>XP</b><span>${esc(o.xp)}</span></div><div class="note"><b>Drops:</b> ${esc(o.drops)}<br>${esc(o.notes||'')}</div>${relatedPoints(o.name)}`;}
+}
+function relatedPoints(term){let q=term.toLowerCase().split(' ')[0];let rel=points.filter(p=>allText(p).includes(q)).slice(0,8);return rel.length?`<h3>Related map pins</h3>${rel.map(p=>`<div class="pill">${esc(p.name)}</div>`).join('')}`:''}
+function renderCatalogTables(){ /* reserved for future */ }
+function render(){renderMarkers();renderList(); if(state.selected) showDetails(state.selected.kind,state.selected.obj)}
+function setTab(t){state.activeTab=t;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));document.getElementById('filterSec').style.display=t==='map'?'block':'none';render();}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));document.getElementById('search').oninput=e=>{state.q=e.target.value;render();};
+document.getElementById('zoomIn').onclick=()=>{state.scale=Math.min(3,state.scale*1.2);updateTransform()};document.getElementById('zoomOut').onclick=()=>{state.scale=Math.max(.25,state.scale/1.2);updateTransform()};document.getElementById('reset').onclick=()=>{state.scale=.72;state.x=80;state.y=20;updateTransform()};
+let drag=null;mapWrap.onmousedown=e=>{if(e.target.classList.contains('marker'))return;drag={x:e.clientX,y:e.clientY,ox:state.x,oy:state.y};mapWrap.classList.add('dragging')};window.onmousemove=e=>{if(!drag)return;state.x=drag.ox+(e.clientX-drag.x);state.y=drag.oy+(e.clientY-drag.y);updateTransform()};window.onmouseup=()=>{drag=null;mapWrap.classList.remove('dragging')};
+mapWrap.addEventListener('wheel',e=>{e.preventDefault();let rect=mapWrap.getBoundingClientRect();let mx=e.clientX-rect.left,my=e.clientY-rect.top;let before={x:(mx-state.x)/state.scale,y:(my-state.y)/state.scale};let factor=e.deltaY<0?1.12:.89;state.scale=Math.max(.25,Math.min(3,state.scale*factor));state.x=mx-before.x*state.scale;state.y=my-before.y*state.scale;updateTransform()},{passive:false});
+document.getElementById('downloadJson').onclick=()=>{let blob=new Blob([JSON.stringify({version:DATA_VERSION,points,resources,mobs,lootTables},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='farever-map-data.json';a.click();};
+document.getElementById('copyEmbed').onclick=async()=>{let txt='<iframe src="YOUR_HOSTED_MAP_URL/farever_interactive_map.html" width="100%" height="720" style="border:0"></iframe>';try{await navigator.clipboard.writeText(txt);alert('Copied iframe embed snippet.');}catch{prompt('Copy this iframe snippet:',txt)}};
+initFilters();updateTransform();render();selectItem('point','world');
+</script>
+</body>
+</html>
